@@ -14,20 +14,45 @@ import chisel3.util._
 class Controller extends Module{
   
   val io = IO(new Bundle {
-    /* 
-     * TODO: Define IO ports of a the component as stated in the documentation
-     */
-    })
+    val reset_n = Input(UInt(1.W))
+    val rxd = Input(UInt(1.W))
+    val cnt_s = Input(UInt(1.W))
+    val cnt_en = Output(UInt(1.W))
+    val valid = Output(UInt(1.W))
+  })
 
-  // internal variables
-  /* 
-   * TODO: Define internal variables (registers and/or wires), if needed
-   */
-
-  // state machine
-  /* 
-   * TODO: Describe functionality if the controller as a state machine
-   */
+  val idle = 0.U(1.W)
+  val busy = 1.U(1.W)
+  val state = RegInit(idle) 
+  
+  io.cnt_en := 0.U 
+  io.valid := 0.U 
+  
+  switch (state) { 
+    is(idle) {  
+      when (io.reset_n === 0.U) { // active-low reset
+        io.valid := 0.U
+      } .elsewhen (io.rxd === 0.U) { // transmission begin 
+          state := busy
+      }
+    }
+    is(busy) {
+      io.cnt_en := 1.U 
+      when (io.reset_n === 0.U) { // active-low reset
+        io.valid := 0.U
+        io.cnt_en := 0.U
+        state := idle
+      } .elsewhen (io.cnt_s === 1.U) { // transmission ends 
+          io.valid := 1.U
+          io.cnt_en := 0.U
+          when (io.rxd === 0.U) {
+            state := busy
+          } .otherwise {
+            state := idle
+          }
+        }
+    }
+  }
 
 }
 
@@ -36,42 +61,57 @@ class Controller extends Module{
 class Counter extends Module{
   
   val io = IO(new Bundle {
-    /* 
-     * TODO: Define IO ports of a the component as stated in the documentation
-     */
+    val reset_n = Input(UInt(1.W))
+    val cnt_en = Input(UInt(1.W))
+    val cnt_s = Output(UInt(1.W))
     })
 
-  // internal variables
-  /* 
-   * TODO: Define internal variables (registers and/or wires), if needed
-   */
+  val idle = 0.U(1.W)
+  val busy = 1.U(1.W) 
+  val state = RegInit(idle)
+  val count = RegInit(0.U(4.W))
 
-  // state machine
-  /* 
-   * TODO: Describe functionality if the counter as a state machine
-   */
+  io.cnt_s := 0.U
 
-
+  switch (state) {
+    is (idle) {
+      when (io.reset_n === 0.U) {
+        count := 0.U 
+        io.cnt_s := 0.U 
+        state := idle 
+      } .elsewhen (io.cnt_en === 1.U) {
+        state := busy 
+        count := (count + 1.U)
+      } 
+    } 
+    is (busy) {
+      when (io.reset_n === 0.U) {
+        count := 0.U 
+        io.cnt_s := 0.U 
+        state := idle 
+      } .elsewhen (count === 8.U) {
+        state := idle 
+        io.cnt_s := 1.U 
+        count := 0.U
+      } .otherwise {
+        count := (count + 1.U)
+      }
+    }
+  }
 }
 
 /** shift register class */
 class ShiftRegister extends Module{
   
   val io = IO(new Bundle {
-    /* 
-     * TODO: Define IO ports of a the component as stated in the documentation
-     */
-    })
+    val rxd = Input(UInt(1.W))
+    val data = Output(UInt(8.W))
+  })
 
-  // internal variables
-  /* 
-   * TODO: Define internal variables (registers and/or wires), if needed
-   */
+  val shiftReg = RegInit(255.U(8.W)) 
 
-  // functionality
-  /* 
-   * TODO: Describe functionality if the shift register
-   */
+  shiftReg := Cat(shiftReg(6, 0), io.rxd) 
+  io.data := shiftReg
 }
 
 /** 
@@ -88,25 +128,25 @@ class ShiftRegister extends Module{
 class ReadSerial extends Module{
   
   val io = IO(new Bundle {
-    /* 
-     * TODO: Define IO ports of a the component as stated in the documentation
-     */
-    })
+    val reset_n = Input(UInt(1.W))
+    val rxd = Input(UInt(1.W))
+    val valid = Output(UInt(1.W))
+    val data = Output(UInt(8.W))
+  })
 
+  val controller = Module(new Controller)
+  val counter = Module(new Counter)
+  val shift = Module(new ShiftRegister)
 
-  // instanciation of modules
-  /* 
-   * TODO: Instanciate the modules that you need
-   */
+  controller.io.reset_n := io.reset_n 
+  controller.io.rxd := io.rxd 
+  controller.io.cnt_s := counter.io.cnt_s
+  io.valid := controller.io.valid 
 
-  // connections between modules
-  /* 
-   * TODO: connect the signals between the modules
-   */
+  counter.io.reset_n := io.reset_n 
+  counter.io.cnt_en := controller.io.cnt_en
 
-  // global I/O 
-  /* 
-   * TODO: Describe output behaviour based on the input values and the internal signals
-   */
+  shift.io.rxd := io.rxd 
+  io.data := shift.io.data 
 
 }
