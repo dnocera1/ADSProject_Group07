@@ -30,7 +30,7 @@ class ReadSerialTester extends AnyFlatSpec with ChiselScalatestTester {
       dut.io.rxd.poke(0.U)
       dut.clock.step(1)
       // check that valid stays low for the whole byte
-      val bits = Seq(1, 0, 1, 0, 1, 0, 1, 0)
+      val bits = Seq(1, 0, 1, 0, 1, 0, 1, 1)
       for (a <- bits) { 
         dut.io.rxd.poke(a.U)
         dut.io.valid.expect(0.U)
@@ -38,7 +38,7 @@ class ReadSerialTester extends AnyFlatSpec with ChiselScalatestTester {
       }
       //check we got the right sequence and valid is now high after byte 
       dut.io.valid.expect(1.U)
-      dut.io.data.expect("b10101010".U)
+      dut.io.data.expect("b10101011".U)
 
       //Test 2 
       dut.io.rxd.poke(1.U)

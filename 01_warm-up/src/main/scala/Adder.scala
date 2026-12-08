@@ -28,7 +28,6 @@ class HalfAdder extends Module{
   })
 
   io.s := io.a ^ io.b 
-
   io.co := io.a & io.b 
 }
 

@@ -11,6 +11,8 @@ import alu_tb_config_pkg::*;
 
 class alu_seq_item extends uvm_sequence_item;
 
+    
+
     //ToDo: define the fields of the sequence item
 
     //ToDo: register the class with the factory
