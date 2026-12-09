@@ -25,7 +25,7 @@ class alu_seq_item extends uvm_sequence_item;
 
     constraint aluOp_constraint {
         operation inside {[ADD : PASSB]};   
-
+    }
 
     virtual function string convert2str();
         return $sformatf("operandA: 0x%0x, operandB: 0x%0x, operation: %0p, aluResult: 0x%0x", operandA, operandB, operation, aluResult);
