@@ -43,8 +43,8 @@ class SignCalc extends Module {
     val r_sign = Output(Bool())
   })
 
-  io.q_sign := io.a(15) | io.b(15)
-  io.r_sign := io.b(15)
+  io.q_sign := io.a(15) ^ io.b(15)  //bug Xor instead of Or neg * neg = pos 
+  io.r_sign := io.a(15)             //bug remainder sign follows a for Risc-v convention
 }
 
 class ToUnsigned extends Module {
@@ -53,8 +53,8 @@ class ToUnsigned extends Module {
     val valueOut = Output(UInt(16.W))
   })
 
-  when(io.valueIn(15)) {
-    io.valueOut := (~io.valueIn).asUInt
+  when(io.valueIn(15)) {                
+    io.valueOut := (~io.valueIn).asUInt + 1.U  // bug change sign = ~(x) + 1
   }.otherwise {
     io.valueOut := io.valueIn.asUInt
   }
@@ -67,9 +67,9 @@ class ToSigned extends Module {
     val valueOut = Output(SInt(16.W))
   })
 
-  when(!io.sign) {
+  when(io.sign) {                  //bug negating negation flipped due to !io.sign
     io.valueOut := (~io.valueIn + 1.U).asSInt
-  }.otherwise {
+  }.otherwise {     
     io.valueOut := io.valueIn.asSInt
   }
 }
